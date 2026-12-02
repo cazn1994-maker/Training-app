@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi entrenamiento</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{--bg:#EAF5FA;--surface:#FFFFFF;--ink:#12303F;--muted:#4D6B7A;--line:#C5DEEA;--sea:#1F7FA3;--sea-ink:#FFFFFF;--work:#F2B84B;--work-ink:#3A2600;--rest:#BFE0EE;--ok:#2E8B57;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0E2230;--surface:#15303F;--ink:#E6F3F9;--muted:#9FBBC9;--line:#285066;--sea:#5CB6D6;--sea-ink:#06222E;--work:#E3A93A;--work-ink:#2A1B00;--rest:#1D4357;--ok:#5CC089}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0E2230;--surface:#15303F;--ink:#E6F3F9;--muted:#9FBBC9;--line:#285066;--sea:#5CB6D6;--sea-ink:#06222E;--work:#E3A93A;--work-ink:#2A1B00;--rest:#1D4357;--ok:#5CC089}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:2rem;line-height:1.15;margin:8px 0 4px}
+h2{font-size:1.35rem;margin:0 0 4px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;background:var(--sea);color:var(--sea-ink);font-weight:700;min-height:48px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--work);outline-offset:2px}
+.weeks{display:flex;gap:8px;margin:18px 0 14px;flex-wrap:wrap}
+.weeks button{flex:1;min-width:72px}
+.weeks button[aria-pressed="false"]{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.dayBtn{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);margin-bottom:10px;padding:16px}
+.dayBtn b{font-size:1.2rem}
+.tick{color:var(--ok);font-weight:700}
+.note{background:var(--surface);border-left:6px solid var(--sea);padding:12px 14px;margin:16px 0;border-radius:0 10px 10px 0}
+.back{background:transparent;color:var(--sea);padding:8px 0;min-height:40px}
+.sec{margin:26px 0;padding-left:14px;border-left:6px solid var(--line)}
+.sec.main{border-left-color:var(--work)}
+.sec header{margin-bottom:10px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+summary{padding:13px 14px;cursor:pointer;font-weight:700;min-height:48px}
+summary small{font-weight:400;color:var(--muted);margin-left:6px}
+.slot{padding:0 14px 14px}
+.yt{aspect-ratio:16/9;margin-bottom:10px}.yt iframe{width:100%;height:100%;border:0;border-radius:8px}
+.slot input[type=url],.login input{width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);margin-bottom:8px}
+.login{max-width:420px;margin:0 auto}.login label{display:block;font-weight:700;margin-top:10px}.login button.sw{background:transparent;color:var(--sea);width:100%;margin-top:6px}
+.slot video{width:100%;border-radius:8px;background:#000;max-height:420px}
+.slot .empty{color:var(--muted);margin:0 0 10px}
+.slot label.up{display:inline-block}
+.slot input[type=file]{display:none}
+.timer{border-radius:16px;padding:18px;text-align:center;background:var(--rest);color:var(--ink);transition:background .2s}
+.timer.work{background:var(--work);color:var(--work-ink)}
+.timer .phase{font-weight:700;font-size:1.1rem}
+.timer .name{font-size:1.5rem;font-weight:700;line-height:1.2;margin:4px 0}
+.timer .sec{border:0;padding:0;margin:0}
+.timer .big{font-size:5rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.timer .meta{margin:6px 0 12px}
+.timer .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bar{height:8px;border-radius:4px;background:rgba(0,0,0,.15);margin:12px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:currentColor;transition:width .3s}
+.rounds{display:flex;align-items:center;gap:10px;margin:10px 0 14px}
+.rounds button{min-width:48px;padding:8px}
+.done{width:100%;margin-top:8px}
+.coach{margin-top:30px;font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+var WARMS={
+ inf:[["w-puntas","Punta de pies dinámico"],["w-cadera","Movimiento de cadera"],["w-circ-rodilla","Círculos con las rodillas"],["w-malasana","Malasana dinámico","sentadilla profunda"],["w-carreritas","Carreritas"]],
+ sup:[["w-munecas","Movimientos con las muñecas"],["w-hombros","Rotación de hombros"],["w-codos","Rotación de codos"],["w-apertura","Abrir y cerrar los brazos"],["w-9090","90-90 rotación sentada"],["w-jumping","Jumping jacks"]],
+ full:[["w-circulos","Círculos con los brazos"],["w-torsiones","Rotaciones suaves"],["w-rodilla","Rodilla al pecho"],["w-trote","Trote"]]
+};
+var RESP=["c-resp","Respiraciones profundas","abriendo y cerrando los brazos"];
+var COOLS={
+ inf:[RESP,["c-cuad","Estiramiento de cuádriceps"],["c-pinza","Pinza"],["c-isquios","Estiramiento de isquios"],["c-rodilla","Rodilla al pecho"],["c-lounge","Low lounge"],["c-mariposa","Mariposa"]],
+ sup:[RESP,["c-triceps","Estirar tríceps","detrás de la cabeza"],["c-gato","Gato-vaca","de pie"],["c-cuello","Estiramiento del cuello"],["c-hombro","Estiramiento del hombro"],["c-dorsales","Estiramiento de dorsales"]],
+ full:[RESP,["c-gato","Gato-vaca","de pie"],["c-dorsales","Estiramiento de dorsales"],["c-cuad","Estiramiento de cuádriceps"],["c-rodilla","Rodilla al pecho"],["c-lounge","Low lounge"],["c-mariposa","Mariposa"]]
+};
+var DAYS={
+ inf:{name:"Tren inferior",ex:[["sentadilla","Sentadilla"],["lounge","Lounge"],["cangrejo","Caminata cangrejo","colócate la banda elástica encima de las rodillas"],["puente","Puente"],["sumo","Sentadilla sumo"]]},
+ sup:{name:"Tren superior",ex:[["press","Press militar"],["jabs","Jabs por tiempo","golpes al frente con mancuernas"],["biceps","Bíceps"],["remo","Remo"],["triceps","Tríceps"]]},
+ full:{name:"Full body",ex:[["deadbug","Dead bug","solo brazos. Espalda totalmente pegada al suelo siempre"],["superman","Superman","contrae los glúteos, solo sube la parte alta de la espalda"],["overhead","Squat overhead"],["rodilla-poder","Rodilla de poder"],["vuelta-mundo","Vuelta al mundo"]]}
+};
+var WEEKS={1:["inf","sup","full"],2:["sup","full","inf"],3:["full","inf","sup"],4:["inf","sup","full"]};
+var $app=document.getElementById("app");
+var videos={};   // slug -> ruta del video en Storage
+var sb=null, session=null, isCoach=false, startedFor=null;
+var rounds=4;
+
+/* ---------- progreso (se guarda en el servidor si hay db; si no, en este dispositivo) ---------- */
+var progress={week:1,rounds:4,done:{}};
+var saving=false, dirty=false;
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function loadLocal(){
+  try{
+    var raw=localStorage.getItem("progress");
+    if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object"){progress.week=+p.week||1;progress.rounds=+p.rounds||4;progress.done=(p.done&&typeof p.done==="object")?p.done:{};return}}
+    var w=parseInt(localStorage.getItem("week")||"1",10);if(w>=1&&w<=4)progress.week=w;
+    for(var a=1;a<=4;a++)for(var b=1;b<=3;b++)if(localStorage.getItem("done-"+a+"-"+b))progress.done[a+"-"+b]="1";
+  }catch(e){}
+}
+function hasProgress(){return Object.keys(progress.done).length>0||progress.week!==1||progress.rounds!==4}
+function applyRemote(d){
+  if(!d)return false;
+  var next={week:Math.max(1,Math.min(4,+d.week||1)),rounds:Math.max(1,Math.min(10,+d.rounds||4)),done:(d.done&&typeof d.done==="object")?d.done:{}};
+  if(JSON.stringify(next)===JSON.stringify(progress))return false;
+  progress=next;return true;
+}
+function persist(){
+  if(!session)return;
+  dirty=true;if(saving)return;saving=true;
+  (function go(){
+    dirty=false;
+    Promise.resolve(sb.from("progress").upsert({user_id:session.user.id,week:progress.week,rounds:progress.rounds,done:progress.done,updated_at:new Date().toISOString()}))
+      .then(function(){if(dirty)go();else saving=false},function(){saving=false});
+  })();
+}
+function isDone(w,n){return !!progress.done[w+"-"+n]}
+function fmtDate(v){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||""));
+  return m?(m[3]+"/"+m[2]):"";
+}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+/* ---------- video slots ---------- */
+function item(slug,name,note){
+  return '<details><summary>'+esc(name)+(note?'<small>'+esc(note)+'</small>':'')+'</summary><div class="slot" data-slug="'+slug+'"></div></details>';
+}
+var BUCKET="exercise-videos",signed={};
+function fixType(f){
+  var n=f.name||"video",t=f.type||"";
+  if(t==="video/mp4"||t==="video/webm")return f;
+  if(/\.(mov|m4v|mp4)$/i.test(n)||t==="video/quicktime"||t==="")return new File([f],n.replace(/\.[^.]*$/,"")+".mp4",{type:"video/mp4"});
+  return f;
+}
+function paint(slot){
+  var slug=slot.getAttribute("data-slug"),path=videos[slug],det=slot.parentNode;
+  slot.textContent="";
+  var box=document.createElement("div");slot.appendChild(box);
+  function show(u){
+    var v=document.createElement("video");v.controls=true;v.muted=true;v.defaultMuted=true;
+    v.addEventListener("volumechange",function(){if(!v.muted)v.muted=true});
+    v.playsInline=true;v.preload="metadata";v.src=u;box.textContent="";box.appendChild(v);
+  }
+  function load(){
+    if(!path||box.querySelector("video"))return;
+    var c=signed[path];
+    if(c&&c.exp>Date.now()){show(c.url);return}
+    box.innerHTML='<p class="empty">Cargando video…</p>';
+    Promise.resolve(sb.storage.from(BUCKET).createSignedUrl(path,3600)).then(function(r){
+      if(r.error||!r.data){box.innerHTML='<p class="empty">No se pudo cargar el video.</p>';return}
+      signed[path]={url:r.data.signedUrl,exp:Date.now()+3000000};show(r.data.signedUrl);
+    },function(){box.innerHTML='<p class="empty">No se pudo cargar el video.</p>'});
+  }
+  if(path){det.ontoggle=function(){if(det.open)load()};if(det.open)load()}
+  else{box.innerHTML='<p class="empty">'+(isCoach?"Todavía no hay video para este ejercicio.":"El video de este ejercicio llegará pronto.")+'</p>'}
+  if(isCoach){
+    var msg=document.createElement("p");msg.className="muted";msg.setAttribute("aria-live","polite");
+    var f=document.createElement("input");f.type="file";f.accept="video/*";
+    var b=document.createElement("button");b.type="button";b.className="ghost";b.textContent=path?"Cambiar video":"Subir video";
+    b.onclick=function(){f.click()};
+    f.onchange=function(){
+      var file=f.files&&f.files[0];if(!file)return;
+      if(file.size>50*1024*1024){msg.textContent="El video pesa "+Math.round(file.size/1048576)+" MB y el máximo es 50 MB. Grábalo más corto o en menor calidad.";return}
+      var up=fixType(file),ext=up.type==="video/webm"?"webm":"mp4",np=slug+"-"+Date.now()+"."+ext,old=path;
+      b.disabled=true;msg.textContent="Subiendo… no cierres la página.";
+      Promise.resolve(sb.storage.from(BUCKET).upload(np,up,{contentType:up.type||"video/mp4",upsert:false})).then(function(r){
+        if(r.error)throw r.error;
+        return sb.from("exercise_videos").upsert({slug:slug,path:np,updated_at:new Date().toISOString()});
+      }).then(function(r){
+        if(r&&r.error)throw r.error;
+        videos[slug]=np;
+        if(old)sb.storage.from(BUCKET).remove([old]);
+        paint(slot);
+      }).catch(function(e){b.disabled=false;msg.textContent="No se pudo subir el video ("+((e&&(e.error||e.message||e.statusCode))||"error desconocido")+")."});
+    };
+    slot.appendChild(b);slot.appendChild(f);
+    if(path){
+      var del=document.createElement("button");del.type="button";del.className="ghost";del.style.marginLeft="8px";del.textContent="Quitar";
+      del.onclick=function(){
+        Promise.resolve(sb.from("exercise_videos").delete().eq("slug",slug)).then(function(r){
+          if(r.error){msg.textContent="No se pudo quitar el video.";return}
+          sb.storage.from(BUCKET).remove([path]);delete videos[slug];paint(slot);
+        });
+      };
+      slot.appendChild(del);
+    }
+    slot.appendChild(msg);
+  }
+}
+function paintAll(){var s=document.querySelectorAll(".slot");for(var i=0;i<s.length;i++)paint(s[i])}
+
+/* ---------- home ---------- */
+var week=progress.week;rounds=progress.rounds;
+function home(){
+  stopTimer();
+  var h='<h1>Mi entrenamiento</h1><p class="muted">Tres días por semana, a tu ritmo. Cada día tiene calentamiento, trabajo por tiempo y vuelta a la calma.</p>';
+  h+='<div class="note"><p><b>Antes de empezar</b></p><p>Necesitas bandas elásticas y mancuernas de 3 kg (o botellas de agua). El calentamiento y la vuelta a la calma son obligatorios.</p></div>';
+  h+='<div class="weeks" role="group" aria-label="Semana">';
+  for(var w=1;w<=4;w++)h+='<button type="button" data-w="'+w+'" aria-pressed="'+(w===week)+'">Semana '+w+'</button>';
+  h+='</div>';
+  if(week===4)h+='<p class="muted">La semana 4 repite la semana 1.</p>';
+  WEEKS[week].forEach(function(k,i){
+    var d=progress.done[week+"-"+(i+1)];
+    h+='<button type="button" class="dayBtn" data-go="s'+week+'d'+(i+1)+'"><span><b>Día '+(i+1)+'</b><br>'+DAYS[k].name+'</span>'+(d?'<span class="tick">✓ Hecho'+(fmtDate(d)?' · '+fmtDate(d):'')+'</span>':'<span class="muted">Empezar</span>')+'</button>';
+  });
+  var total=Object.keys(progress.done).length;
+  if(total>0)h+='<p class="muted" style="margin-top:18px">Sesiones completadas: <b>'+total+'</b> de 12</p>';
+  h+='<button type="button" class="ghost done" data-out="1">Cerrar sesión</button>';
+  $app.innerHTML=h;
+  $app.onclick=function(e){
+    var t=e.target.closest("button");if(!t)return;
+    if(t.dataset.out){sb.auth.signOut();return}
+    if(t.dataset.w){week=+t.dataset.w;progress.week=week;persist();home();}
+    else if(t.dataset.go){location.hash=t.dataset.go}
+  };
+  window.scrollTo(0,0);
+}
+
+/* ---------- day ---------- */
+var seq=[],idx=0,left=0,tm=null,run=false,DAY=null,exList=[];
+function dayView(w,n){
+  stopTimer();
+  var key=WEEKS[w][n-1];if(!key){home();return}
+  DAY=DAYS[key];exList=DAY.ex;
+  var h='<button type="button" class="back" data-back="1">‹ Volver</button>';
+  h+='<h1>'+DAY.name+'</h1><p class="muted">Semana '+w+', día '+n+'</p>';
+  h+='<section class="sec"><header><h2>1. Calentamiento</h2><p class="muted">5 a 7 minutos, pensado para este entrenamiento.</p></header>';
+  WARMS[key].forEach(function(x){h+=item(x[0],x[1],x[2])});
+  h+='</section>';
+  h+='<section class="sec main"><header><h2>2. Trabajo</h2><p class="muted">20 segundos de trabajo y 10 de descanso. Los 5 ejercicios son una ronda de 2:30.</p></header>';
+  h+='<div class="rounds"><span>Rondas:</span><button type="button" class="ghost" data-r="-1" aria-label="Menos rondas">−</button><b id="rn" aria-live="polite">'+rounds+'</b><button type="button" class="ghost" data-r="1" aria-label="Más rondas">+</button><span class="muted" id="tot"></span></div>';
+  h+='<div class="timer" id="timer" aria-live="polite"></div><div style="height:14px"></div>';
+  exList.forEach(function(x){h+=item(x[0],x[1],x[2])});
+  h+='</section>';
+  h+='<section class="sec"><header><h2>3. Vuelta a la calma</h2><p class="muted">10 minutos. Mantén cada estiramiento al menos 10 segundos. Si el cuerpo lo pide, puedes hacerlo en movimiento, suave.</p></header>';
+  COOLS[key].forEach(function(x){h+=item(x[0],x[1],x[2])});
+  h+='</section>';
+  var dn=progress.done[w+"-"+n];
+  h+='<button type="button" class="done" id="doneBtn">'+(dn?'✓ Sesión hecha (tocar para quitar)':'Marcar sesión como hecha')+'</button>';
+  $app.innerHTML=h;
+  buildSeq();drawTimer();paintAll();
+  $app.onclick=function(e){
+    var t=e.target.closest("button");if(!t)return;
+    if(t.dataset.back){location.hash=""}
+    else if(t.dataset.r){rounds=Math.max(1,Math.min(10,rounds+(+t.dataset.r)));progress.rounds=rounds;persist();document.getElementById("rn").textContent=rounds;stopTimer();buildSeq();drawTimer()}
+    else if(t.id==="doneBtn"){var k=w+"-"+n;if(progress.done[k])delete progress.done[k];else progress.done[k]=today();persist();dayView(w,n)}
+    else if(t.dataset.t==="go"){toggle()}
+    else if(t.dataset.t==="reset"){stopTimer();buildSeq();drawTimer()}
+  };
+  window.scrollTo(0,0);
+}
+
+/* ---------- timer ---------- */
+function buildSeq(){
+  seq=[{t:"prep",d:10,i:0}];
+  for(var r=1;r<=rounds;r++)for(var i=0;i<exList.length;i++){
+    seq.push({t:"work",d:20,i:i,r:r});
+    var last=(r===rounds&&i===exList.length-1);
+    if(!last)seq.push({t:"rest",d:10,i:i,r:r});
+  }
+  idx=0;left=seq[0].d;
+  var tot=rounds*exList.length*30-10+10;
+  var el=document.getElementById("tot");if(el)el.textContent="(unos "+Math.round(tot/60)+" min)";
+}
+function fmt(s){return s}
+function drawTimer(){
+  var el=document.getElementById("timer");if(!el)return;
+  var finished=idx>=seq.length;
+  var s=finished?null:seq[idx];
+  el.className="timer"+(s&&s.t==="work"?" work":"");
+  if(finished){
+    el.innerHTML='<div class="phase">¡Terminaste el trabajo!</div><div class="name">Sigue con la vuelta a la calma</div><div class="row"><button type="button" data-t="reset">Repetir</button></div>';
+    return;
+  }
+  var phase,name,meta;
+  if(s.t==="prep"){phase="Prepárate";name=exList[0][1];meta="Empieza la ronda 1"}
+  else if(s.t==="work"){phase="¡Trabaja!";name=exList[s.i][1];meta="Ronda "+s.r+" de "+rounds+", ejercicio "+(s.i+1)+" de "+exList.length}
+  else{phase="Descansa";var ni=s.i+1,nr=s.r;if(ni>=exList.length){ni=0;nr=s.r+1}name="Sigue: "+exList[ni][1];meta="Ronda "+nr+" de "+rounds}
+  var started=run||idx>0||left<seq[0].d;
+  el.innerHTML='<div class="phase">'+phase+'</div><div class="name">'+esc(name)+'</div><div class="big">'+left+'</div><div class="meta">'+esc(meta)+'</div><div class="bar"><i style="width:'+Math.round((1-left/s.d)*100)+'%"></i></div><div class="row"><button type="button" data-t="go">'+(run?"Pausar":(started?"Seguir":"Empezar"))+'</button><button type="button" class="ghost" data-t="reset">Reiniciar</button></div>';
+}
+function beep(f,ms){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;window._ac=window._ac||new C();var o=window._ac.createOscillator(),g=window._ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(window._ac.destination);o.start();o.stop(window._ac.currentTime+ms/1000)}catch(e){}}
+function tick(){
+  left--;
+  if(left>0&&left<=3)beep(660,120);
+  if(left<=0){
+    idx++;
+    if(idx>=seq.length){stopTimer();idx=seq.length;beep(880,500);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}drawTimer();return}
+    left=seq[idx].d;beep(seq[idx].t==="work"?880:520,300);
+    try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
+  }
+  drawTimer();
+}
+function toggle(){
+  if(run){stopTimer();drawTimer();return}
+  beep(520,100);run=true;tm=setInterval(tick,1000);drawTimer();
+}
+function stopTimer(){run=false;if(tm){clearInterval(tm);tm=null}}
+
+/* ---------- routing ---------- */
+function route(){
+  var m=/^#?s([1-4])d([1-3])$/.exec(location.hash);
+  if(m)dayView(+m[1],+m[2]);else home();
+}
+window.addEventListener("hashchange",function(){if(session)route()});
+
+/* ---------- sesión y datos (Supabase) ---------- */
+var SB_URL="https://xggmyynvgoxwruemrfdi.supabase.co";
+var SB_KEY="sb_publishable_WNtw0Qzd_hw_0x6jiGJz0Q_DZjI6pbm";
+function loginView(note,signup){
+  stopTimer();
+  $app.innerHTML='<div class="login"><h1>Mi entrenamiento</h1><p class="muted">'+(signup?"Crea tu cuenta para guardar tu progreso.":"Entra para ver tu entrenamiento.")+'</p>'
+   +'<form id="lf"><label for="em">Correo</label><input id="em" type="email" autocomplete="email" required>'
+   +'<label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="'+(signup?"new-password":"current-password")+'" minlength="6" required>'
+   +'<p class="muted" id="ln" aria-live="polite">'+esc(note||"")+'</p>'
+   +'<button type="submit" style="width:100%">'+(signup?"Crear cuenta":"Entrar")+'</button></form>'
+   +'<button type="button" class="sw" id="sw">'+(signup?"Ya tengo cuenta":"Crear una cuenta")+'</button></div>';
+  document.getElementById("sw").onclick=function(){loginView("",!signup)};
+  document.getElementById("lf").onsubmit=function(e){
+    e.preventDefault();
+    var em=document.getElementById("em").value.trim(),pw=document.getElementById("pw").value,ln=document.getElementById("ln");
+    ln.textContent="Un momento…";
+    var q=signup?sb.auth.signUp({email:em,password:pw}):sb.auth.signInWithPassword({email:em,password:pw});
+    Promise.resolve(q).then(function(r){
+      if(r.error){ln.textContent=signup?"No se pudo crear la cuenta. Revisa el correo y usa al menos 6 caracteres.":"Correo o contraseña incorrectos.";return}
+      if(signup&&!r.data.session)ln.textContent="Te enviamos un correo. Ábrelo para confirmar tu cuenta y luego entra.";
+    },function(){ln.textContent="No hay conexión. Intenta de nuevo."});
+  };
+}
+function start(){
+  var uid=session.user.id;if(startedFor===uid)return;startedFor=uid;
+  Promise.all([
+    sb.from("progress").select("week,rounds,done").eq("user_id",uid).maybeSingle(),
+    sb.from("exercise_videos").select("slug,path"),
+    sb.from("coaches").select("user_id").eq("user_id",uid).maybeSingle()
+  ]).then(function(r){
+    if(r[0].data)applyRemote(r[0].data);
+    week=progress.week;rounds=progress.rounds;
+    videos={};(r[1].data||[]).forEach(function(x){videos[x.slug]=x.path});
+    isCoach=!!r[2].data;
+    route();
+  },function(){route()});
+}
+if(!window.supabase){$app.innerHTML='<p>No se pudo cargar la app. Revisa tu conexión y recarga.</p>'}
+else{
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.onAuthStateChange(function(ev,s){
+    var had=!!session;session=s;
+    if(!s){startedFor=null;isCoach=false;videos={};progress={week:1,rounds:4,done:{}};week=1;rounds=4;location.hash="";loginView();return}
+    if(had&&ev!=="SIGNED_IN")return;
+    setTimeout(start,0);
+  });
+}
+</script>
+</body>
+</html>
